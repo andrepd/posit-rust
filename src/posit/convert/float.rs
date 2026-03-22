@@ -215,7 +215,7 @@ fn encode_finite_f64<
       }
       // Subnormal case, TODO
       else if exp <= const_as(-max_exponent) {
-        todo!()
+        todo!("Subnormal numbers are _not_ currently supported when converting to/from IEEE floats")
       }
       // Normal case
       else {
