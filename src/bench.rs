@@ -8,23 +8,23 @@ impl<
   const ES: u32,
   Int: crate::Int,
 > Posit<N, ES, Int> {
-  pub unsafe fn bench_decode_regular(self) -> Decoded<N, ES, Int> {
+  pub unsafe fn bench_decode_regular(self) -> Decoded<N, ES, N, Int> {
     unsafe { self.decode_regular() }
   }
 
-  pub unsafe fn bench_add_kernel(a: Decoded<N, ES, Int>, b: Decoded<N, ES, Int>) -> (Decoded<N, ES, Int>, Int) {
+  pub unsafe fn bench_add_kernel(a: Decoded<N, ES, N, Int>, b: Decoded<N, ES, N, Int>) -> (Decoded<N, ES, N, Int>, Int) {
     unsafe { Self::add_kernel(a, b) }
   }
 
-  pub unsafe fn bench_mul_kernel(a: Decoded<N, ES, Int>, b: Decoded<N, ES, Int>) -> (Decoded<N, ES, Int>, Int) {
+  pub unsafe fn bench_mul_kernel(a: Decoded<N, ES, N, Int>, b: Decoded<N, ES, N, Int>) -> (Decoded<N, ES, N, Int>, Int) {
     unsafe { Self::mul_kernel(a, b) }
   }
 
-  pub unsafe fn bench_div_kernel(a: Decoded<N, ES, Int>, b: Decoded<N, ES, Int>) -> (Decoded<N, ES, Int>, Int) {
+  pub unsafe fn bench_div_kernel(a: Decoded<N, ES, N, Int>, b: Decoded<N, ES, N, Int>) -> (Decoded<N, ES, N, Int>, Int) {
     unsafe { Self::div_kernel(a, b) }
   }
 
-  pub unsafe fn bench_sqrt_kernel(a: Decoded<N, ES, Int>) -> (Decoded<N, ES, Int>, Int) {
+  pub unsafe fn bench_sqrt_kernel(a: Decoded<N, ES, N, Int>) -> (Decoded<N, ES, N, Int>, Int) {
     unsafe { Self::sqrt_kernel(a) }
   }
 }
@@ -33,7 +33,7 @@ impl<
   const N: u32,
   const ES: u32,
   Int: crate::Int,
-> Decoded<N, ES, Int> {
+> Decoded<N, ES, N, Int> {
   pub unsafe fn bench_encode_regular(self) -> Posit<N, ES, Int> {
     unsafe { self.encode_regular() }
   }
@@ -46,66 +46,86 @@ impl<
 // Export these for inspection with `cargo asm`.
 
 #[unsafe(no_mangle)]
-pub fn decode_8(arg: Posit<8, 2, i8>) -> Decoded<8, 2, i8> {
+pub fn decode_8(arg: Posit<8, 2, i8>) -> Decoded<8, 2, 8, i8> {
   unsafe { arg.decode_regular() }
 }
 
 #[unsafe(no_mangle)]
-pub fn decode_16(arg: Posit<16, 2, i16>) -> Decoded<16, 2, i16> {
+pub fn decode_16(arg: Posit<16, 2, i16>) -> Decoded<16, 2, 16, i16> {
   unsafe { arg.decode_regular() }
 }
 
 #[unsafe(no_mangle)]
-pub fn decode_32(arg: Posit<32, 2, i32>) -> Decoded<32, 2, i32> {
+pub fn decode_32(arg: Posit<32, 2, i32>) -> Decoded<32, 2, 32, i32> {
   unsafe { arg.decode_regular() }
 }
 
 #[unsafe(no_mangle)]
-pub fn decode_64(arg: Posit<64, 2, i64>) -> Decoded<64, 2, i64> {
+pub fn decode_64(arg: Posit<64, 2, i64>) -> Decoded<64, 2, 64, i64> {
+  unsafe { arg.decode_regular() }
+}
+
+#[unsafe(no_mangle)]
+pub fn decode_b16(arg: Posit<16, 5, i16, 6>) -> Decoded<16, 5, 6, i16> {
+  unsafe { arg.decode_regular() }
+}
+
+#[unsafe(no_mangle)]
+pub fn decode_b32(arg: Posit<32, 5, i32, 6>) -> Decoded<32, 5, 6, i32> {
   unsafe { arg.decode_regular() }
 }
 
 //
 
 #[unsafe(no_mangle)]
-pub fn encode_8(arg: Decoded<8, 2, i8>, sticky: i8) -> Posit<8, 2, i8> {
+pub fn encode_8(arg: Decoded<8, 2, 8, i8>, sticky: i8) -> Posit<8, 2, i8> {
   unsafe { arg.encode_regular_round(sticky) }
 }
 
 #[unsafe(no_mangle)]
-pub fn encode_16(arg: Decoded<16, 2, i16>, sticky: i16) -> Posit<16, 2, i16> {
+pub fn encode_16(arg: Decoded<16, 2, 16, i16>, sticky: i16) -> Posit<16, 2, i16> {
   unsafe { arg.encode_regular_round(sticky) }
 }
 
 #[unsafe(no_mangle)]
-pub fn encode_32(arg: Decoded<32, 2, i32>, sticky: i32) -> Posit<32, 2, i32> {
+pub fn encode_32(arg: Decoded<32, 2, 32, i32>, sticky: i32) -> Posit<32, 2, i32> {
   unsafe { arg.encode_regular_round(sticky) }
 }
 
 #[unsafe(no_mangle)]
-pub fn encode_64(arg: Decoded<64, 2, i64>, sticky: i64) -> Posit<64, 2, i64> {
+pub fn encode_64(arg: Decoded<64, 2, 64, i64>, sticky: i64) -> Posit<64, 2, i64> {
+  unsafe { arg.encode_regular_round(sticky) }
+}
+
+#[unsafe(no_mangle)]
+pub fn encode_b16(arg: Decoded<16, 5, 6, i16>, sticky: i16) -> Posit<16, 5, i16, 6> {
+  unsafe { arg.encode_regular_round(sticky) }
+}
+
+#[unsafe(no_mangle)]
+pub fn encode_b32(arg: Decoded<32, 5, 6, i32>, sticky: i32) -> Posit<32, 5, i32, 6> {
   unsafe { arg.encode_regular_round(sticky) }
 }
 
 //
 
 #[unsafe(no_mangle)]
-pub fn add_kernel_8(x: Decoded<8, 2, i8>, y: Decoded<8, 2, i8>) -> (Decoded<8, 2, i8>, i8) {
+pub fn add_kernel_8(x: Decoded<8, 2, 8, i8>, y: Decoded<8, 2, 8, i8>) -> (Decoded<8, 2, 8, i8>, i8) {
   unsafe { Posit::<8, 2, i8>::add_kernel(x, y) }
 }
 
 #[unsafe(no_mangle)]
-pub fn add_kernel_16(x: Decoded<16, 2, i16>, y: Decoded<16, 2, i16>) -> (Decoded<16, 2, i16>, i16) {
+pub fn add_kernel_16(x: Decoded<16, 2, 16, i16>, y: Decoded<16, 2, 16, i16>) -> (Decoded<16, 2, 16, i16>, i16) {
   unsafe { Posit::<16, 2, i16>::add_kernel(x, y) }
 }
 
 #[unsafe(no_mangle)]
-pub fn add_kernel_32(x: Decoded<32, 2, i32>, y: Decoded<32, 2, i32>) -> (Decoded<32, 2, i32>, i32) {
+pub fn add_kernel_32(x: Decoded<32, 2, 32, i32>, y: Decoded<32, 2, 32, i32>) -> (Decoded<32, 2, 32, i32>, i32) {
   unsafe { Posit::<32, 2, i32>::add_kernel(x, y) }
 }
 
 #[unsafe(no_mangle)]
-pub fn add_kernel_64(x: Decoded<64, 2, i64>, y: Decoded<64, 2, i64>) -> (Decoded<64, 2, i64>, i64) {
+pub fn add_kernel_64(x: Decoded<64, 2, 64, i64>, y: Decoded<64, 2, 64, i64>) -> (Decoded<64, 2, 64, i64>, i64) {
   unsafe { Posit::<64, 2, i64>::add_kernel(x, y) }
 }
 
@@ -152,22 +172,22 @@ pub fn sub_64(x: Posit<64, 2, i64>, y: Posit<64, 2, i64>) -> Posit<64, 2, i64> {
 //
 
 #[unsafe(no_mangle)]
-pub fn mul_kernel_8(x: Decoded<8, 2, i8>, y: Decoded<8, 2, i8>) -> (Decoded<8, 2, i8>, i8) {
+pub fn mul_kernel_8(x: Decoded<8, 2, 8, i8>, y: Decoded<8, 2, 8, i8>) -> (Decoded<8, 2, 8, i8>, i8) {
   unsafe { Posit::<8, 2, i8>::mul_kernel(x, y) }
 }
 
 #[unsafe(no_mangle)]
-pub fn mul_kernel_16(x: Decoded<16, 2, i16>, y: Decoded<16, 2, i16>) -> (Decoded<16, 2, i16>, i16) {
+pub fn mul_kernel_16(x: Decoded<16, 2, 16, i16>, y: Decoded<16, 2, 16, i16>) -> (Decoded<16, 2, 16, i16>, i16) {
   unsafe { Posit::<16, 2, i16>::mul_kernel(x, y) }
 }
 
 #[unsafe(no_mangle)]
-pub fn mul_kernel_32(x: Decoded<32, 2, i32>, y: Decoded<32, 2, i32>) -> (Decoded<32, 2, i32>, i32) {
+pub fn mul_kernel_32(x: Decoded<32, 2, 32, i32>, y: Decoded<32, 2, 32, i32>) -> (Decoded<32, 2, 32, i32>, i32) {
   unsafe { Posit::<32, 2, i32>::mul_kernel(x, y) }
 }
 
 #[unsafe(no_mangle)]
-pub fn mul_kernel_64(x: Decoded<64, 2, i64>, y: Decoded<64, 2, i64>) -> (Decoded<64, 2, i64>, i64) {
+pub fn mul_kernel_64(x: Decoded<64, 2, 64, i64>, y: Decoded<64, 2, 64, i64>) -> (Decoded<64, 2, 64, i64>, i64) {
   unsafe { Posit::<64, 2, i64>::mul_kernel(x, y) }
 }
 
@@ -194,22 +214,22 @@ pub fn mul_64(x: Posit<64, 2, i64>, y: Posit<64, 2, i64>) -> Posit<64, 2, i64> {
 //
 
 #[unsafe(no_mangle)]
-pub fn div_kernel_8(x: Decoded<8, 2, i8>, y: Decoded<8, 2, i8>) -> (Decoded<8, 2, i8>, i8) {
+pub fn div_kernel_8(x: Decoded<8, 2, 8, i8>, y: Decoded<8, 2, 8, i8>) -> (Decoded<8, 2, 8, i8>, i8) {
   unsafe { Posit::<8, 2, i8>::div_kernel(x, y) }
 }
 
 #[unsafe(no_mangle)]
-pub fn div_kernel_16(x: Decoded<16, 2, i16>, y: Decoded<16, 2, i16>) -> (Decoded<16, 2, i16>, i16) {
+pub fn div_kernel_16(x: Decoded<16, 2, 16, i16>, y: Decoded<16, 2, 16, i16>) -> (Decoded<16, 2, 16, i16>, i16) {
   unsafe { Posit::<16, 2, i16>::div_kernel(x, y) }
 }
 
 #[unsafe(no_mangle)]
-pub fn div_kernel_32(x: Decoded<32, 2, i32>, y: Decoded<32, 2, i32>) -> (Decoded<32, 2, i32>, i32) {
+pub fn div_kernel_32(x: Decoded<32, 2, 32, i32>, y: Decoded<32, 2, 32, i32>) -> (Decoded<32, 2, 32, i32>, i32) {
   unsafe { Posit::<32, 2, i32>::div_kernel(x, y) }
 }
 
 #[unsafe(no_mangle)]
-pub fn div_kernel_64(x: Decoded<64, 2, i64>, y: Decoded<64, 2, i64>) -> (Decoded<64, 2, i64>, i64) {
+pub fn div_kernel_64(x: Decoded<64, 2, 64, i64>, y: Decoded<64, 2, 64, i64>) -> (Decoded<64, 2, 64, i64>, i64) {
   unsafe { Posit::<64, 2, i64>::div_kernel(x, y) }
 }
 
@@ -236,22 +256,22 @@ pub fn div_64(x: Posit<64, 2, i64>, y: Posit<64, 2, i64>) -> Posit<64, 2, i64> {
 //
 
 #[unsafe(no_mangle)]
-pub fn sqrt_kernel_8(x: Decoded<8, 2, i8>) -> (Decoded<8, 2, i8>, i8) {
+pub fn sqrt_kernel_8(x: Decoded<8, 2, 8, i8>) -> (Decoded<8, 2, 8, i8>, i8) {
   unsafe { Posit::<8, 2, i8>::sqrt_kernel(x) }
 }
 
 #[unsafe(no_mangle)]
-pub fn sqrt_kernel_16(x: Decoded<16, 2, i16>) -> (Decoded<16, 2, i16>, i16) {
+pub fn sqrt_kernel_16(x: Decoded<16, 2, 16, i16>) -> (Decoded<16, 2, 16, i16>, i16) {
   unsafe { Posit::<16, 2, i16>::sqrt_kernel(x) }
 }
 
 #[unsafe(no_mangle)]
-pub fn sqrt_kernel_32(x: Decoded<32, 2, i32>) -> (Decoded<32, 2, i32>, i32) {
+pub fn sqrt_kernel_32(x: Decoded<32, 2, 32, i32>) -> (Decoded<32, 2, 32, i32>, i32) {
   unsafe { Posit::<32, 2, i32>::sqrt_kernel(x) }
 }
 
 #[unsafe(no_mangle)]
-pub fn sqrt_kernel_64(x: Decoded<64, 2, i64>) -> (Decoded<64, 2, i64>, i64) {
+pub fn sqrt_kernel_64(x: Decoded<64, 2, 64, i64>) -> (Decoded<64, 2, 64, i64>, i64) {
   unsafe { Posit::<64, 2, i64>::sqrt_kernel(x) }
 }
 
@@ -360,22 +380,22 @@ pub fn quire_add_64(quire: &mut crate::q64, posit: crate::p64) {
 }
 
 #[unsafe(no_mangle)]
-pub fn quire_add_kernel_8(quire: &mut crate::q8, decoded: Decoded<8, 2, i8>) {
+pub fn quire_add_kernel_8(quire: &mut crate::q8, decoded: Decoded<8, 2, 8, i8>) {
   unsafe { quire.add_posit_kernel(decoded) }
 }
 
 #[unsafe(no_mangle)]
-pub fn quire_add_kernel_16(quire: &mut crate::q16, decoded: Decoded<16, 2, i8>) {
+pub fn quire_add_kernel_16(quire: &mut crate::q16, decoded: Decoded<16, 2, 16, i8>) {
   unsafe { quire.add_posit_kernel(decoded) }
 }
 
 #[unsafe(no_mangle)]
-pub fn quire_add_kernel_32(quire: &mut crate::q32, decoded: Decoded<32, 2, i8>) {
+pub fn quire_add_kernel_32(quire: &mut crate::q32, decoded: Decoded<32, 2, 32, i8>) {
   unsafe { quire.add_posit_kernel(decoded) }
 }
 
 #[unsafe(no_mangle)]
-pub fn quire_add_kernel_64(quire: &mut crate::q64, decoded: Decoded<64, 2, i8>) {
+pub fn quire_add_kernel_64(quire: &mut crate::q64, decoded: Decoded<64, 2, 64, i8>) {
   unsafe { quire.add_posit_kernel(decoded) }
 }
 
@@ -400,22 +420,22 @@ pub fn quire_add_prod_64(quire: &mut crate::q64, a: crate::p64, b: crate::p64) {
 }
 
 #[unsafe(no_mangle)]
-pub fn quire_add_prod_kernel_8(quire: &mut crate::q8, a: Decoded<8, 2, i8>, b: Decoded<8, 2, i8>) {
+pub fn quire_add_prod_kernel_8(quire: &mut crate::q8, a: Decoded<8, 2, 8, i8>, b: Decoded<8, 2, 8, i8>) {
   unsafe { quire.add_posit_prod_kernel(a, b) }
 }
 
 #[unsafe(no_mangle)]
-pub fn quire_add_prod_kernel_16(quire: &mut crate::q16, a: Decoded<16, 2, i16>, b: Decoded<16, 2, i16>) {
+pub fn quire_add_prod_kernel_16(quire: &mut crate::q16, a: Decoded<16, 2, 16, i16>, b: Decoded<16, 2, 16, i16>) {
   unsafe { quire.add_posit_prod_kernel(a, b) }
 }
 
 #[unsafe(no_mangle)]
-pub fn quire_add_prod_kernel_32(quire: &mut crate::q32, a: Decoded<32, 2, i32>, b: Decoded<32, 2, i32>) {
+pub fn quire_add_prod_kernel_32(quire: &mut crate::q32, a: Decoded<32, 2, 32, i32>, b: Decoded<32, 2, 32, i32>) {
   unsafe { quire.add_posit_prod_kernel(a, b) }
 }
 
 #[unsafe(no_mangle)]
-pub fn quire_add_prod_kernel_64(quire: &mut crate::q64, a: Decoded<64, 2, i64>, b: Decoded<64, 2, i64>) {
+pub fn quire_add_prod_kernel_64(quire: &mut crate::q64, a: Decoded<64, 2, 64, i64>, b: Decoded<64, 2, 64, i64>) {
   unsafe { quire.add_posit_prod_kernel(a, b) }
 }
 
