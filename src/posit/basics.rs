@@ -224,8 +224,6 @@ impl<
   /// [`frac`][Decoded::frac] field.
   pub(crate) const FRAC_DENOM: Int = const_as(1i128 << Self::FRAC_WIDTH);
 
-  // TODO MIN/MAX_EXP? Used a couple of times
-
   /// As [`Posit::BITS`].
   pub const BITS: u32 = Posit::<N, ES, Int, RS>::BITS;
 

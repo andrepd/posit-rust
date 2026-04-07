@@ -121,11 +121,27 @@ impl<
   /// It is equal to 1 less than the maximum length of the regime, therefore equal to
   /// `Self::BITS - 2` or `Self::RS`, whichever is larger.
   pub(crate) const MAX_REGIME: u32 = {
+    // Clarifying: for a non-bounded posit, with positive sign, the least and greatest posit is
+    // respectively
+    //
+    //   0b0_000…001 = run of N-2 0s = regime of -(N-2)
+    //   0b0_111…111 = run of N-1 1s = regime of +(N-2)
+    //
+    // For a bounded posit (with e.g. `RS == 4`, with positive sign, the least and greatest posit
+    // is respectively
+    //
+    //   0b0_0000_00…01 = run of RS 0s, plus 00…01 after = *next  posit* to regime of -RS
+    //   0b0_1111_11…11 = run of RS 1s, plus 11…11 after = *prior posit* to regime of +RS
+    //
+    // The negative sign case is symmetrical.
     if RS >= N - 2 {N - 2} else {RS}
   };
 
-  /// The maximum exponent; [`Self::MAX`] = 2 <sup>[`Self::MAX_EXP`]</sup>. Equal to
-  /// `-MIN_EXP`.
+  /// A number such that [`Self::MAX`] ≤ 2 <sup>[`Self::MAX_EXP`]</sup>. Serves as an upper bound
+  /// on the exponent of any value of `Self`, i.e.: `self.decode_regular().exp` ≤ `Self::MAX_EXP`.
+  ///
+  /// For non-bounded posits, this is exact ([`Self::MAX`] == 2 ** [`Self::MAX_EXP`]). For
+  /// b-posits, it is not ([`Self::MAX`] < 2 ** [`Self::MAX_EXP`]).
   pub(crate) const MAX_EXP: Int = {
     let max_regime = Self::MAX_REGIME as i128;
     let max_exp = max_regime << ES;
@@ -349,7 +365,7 @@ mod tests {
     ($t:ident) => {
       mod $t {
         use super::*;
-        use malachite::base::num::arithmetic::traits::Reciprocal;
+        use malachite::base::num::arithmetic::traits::{Reciprocal, PowerOf2};
 
         #[test]
         fn zero() {
@@ -389,6 +405,14 @@ mod tests {
         #[test]
         fn minus_one() {
           assert_eq!(crate::$t::MINUS_ONE.try_into(), Ok(-Rational::from(1)));
+        }
+
+        #[test]
+        fn max_exp() {
+          assert_eq!(
+            Rational::try_from(crate::$t::MAX),
+            Ok(Rational::power_of_2(const_as::<_, i64>(crate::$t::MAX_EXP))),
+          );
         }
       }
     };
