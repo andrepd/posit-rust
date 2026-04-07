@@ -116,6 +116,38 @@ impl<
     unreachable!()
   }
 
+  /// The number of bits of precision for the fractional part, near ±1 (the fovea).
+  ///
+  /// Because posits have tapered accuracy (meaning more bits of precision are allocated to values
+  /// near ±1 than to values near the edges of the dynamic range), the number of bits of precision
+  /// in the fractional part of the number is not constant. This is the *highest* amount of bits
+  /// possible, for values near ±1.
+  ///
+  /// For the number of bits of precision near the edges of the dynamic range, see
+  /// [`Self::FRACTION_BITS_WORST`].
+  pub const FRACTION_BITS_BEST: u32 = {
+    let min_regime_bits = if Self::RS < 2 {Self::RS} else {2};
+    let sign_regime_exponent_bits = 1 + min_regime_bits + Self::ES;
+    if Self::BITS > sign_regime_exponent_bits {Self::BITS - sign_regime_exponent_bits} else {0}
+  };
+
+  /// The number of bits of precision for the fractional part, near the edges of the dynamic range
+  /// (at ±[MAX](Self::MAX) or ±[MIN_POSITIVE](Self::MIN_POSITIVE)).
+  ///
+  /// Because posits have tapered accuracy (meaning more bits of precision are allocated to values
+  /// near ±1 than to values near the edges of the dynamic range), the number of bits of precision
+  /// in the fractional part of the number is not constant. This is the *lowest* amount of bits
+  /// possible, for values near the edges of the dynamic range.
+  ///
+  /// If this is not a b-posit (i.e. if [`RS`](Self::RS) == [`ES`](Self::ES)), then this is 0.
+  ///
+  /// For the number of bits of precision near ±1, see [`Self::FRACTION_BITS_BEST`].
+  pub const FRACTION_BITS_WORST: u32 = {
+    let max_regime_bits = if Self::RS < Self::BITS - 1 {Self::RS} else {Self::BITS - 1};
+    let sign_regime_exponent_bits = 1 + max_regime_bits + Self::ES;
+    if Self::BITS > sign_regime_exponent_bits {Self::BITS - sign_regime_exponent_bits} else {0}
+  };
+
   /// The maximum (absolute value of the) regime.
   ///
   /// It is equal to 1 less than the maximum length of the regime, therefore equal to
@@ -353,6 +385,24 @@ mod tests {
     b_exhaustive::<20, 5, i32, 6>();
   }
 
+  #[test]
+  fn fraction_bits_best() {
+    assert_eq!(Posit::<16, 2, i16>::FRACTION_BITS_BEST, 16 - 3 - 2);
+    assert_eq!(Posit::<10, 1, i16>::FRACTION_BITS_BEST, 10 - 3 - 1);
+    assert_eq!(Posit::<16, 5, i16, 6>::FRACTION_BITS_BEST, 16 - 3 - 5);
+    assert_eq!(Posit::<8, 5, i16, 6>::FRACTION_BITS_BEST, 0);
+  }
+
+  #[test]
+  fn fraction_bits_worst() {
+    assert_eq!(Posit::<16, 2, i16>::FRACTION_BITS_WORST, 0);
+    assert_eq!(Posit::<10, 1, i16>::FRACTION_BITS_WORST, 0);
+    assert_eq!(Posit::<16, 5, i16, 6>::FRACTION_BITS_WORST, 4);
+    assert_eq!(Posit::<8, 5, i16, 6>::FRACTION_BITS_WORST, 0);
+  }
+
+  //
+
   /// Aux function: the max value of an n-bit posit with 2-bit exponent (as per the standard).
   /// max = -min = 1/min_positive = -1/max_negative.
   fn std_max(n: u32) -> Rational {
@@ -413,6 +463,16 @@ mod tests {
             Rational::try_from(crate::$t::MAX),
             Ok(Rational::power_of_2(const_as::<_, i64>(crate::$t::MAX_EXP))),
           );
+        }
+
+        #[test]
+        fn fraction_bits_best() {
+          assert_eq!(crate::$t::FRACTION_BITS_BEST, crate::$t::BITS - 3 - 2);
+        }
+
+        #[test]
+        fn fraction_bits_worst() {
+          assert_eq!(crate::$t::FRACTION_BITS_WORST, 0);
         }
       }
     };
