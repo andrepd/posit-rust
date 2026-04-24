@@ -32,7 +32,10 @@ impl<
     let x = self.0 << Self::JUNK_BITS;
 
     // Assume **input** invariants.
-    unsafe { core::hint::assert_unchecked(x != Int::ZERO && x != Int::MIN) }
+    unsafe {
+      use core::hint::assert_unchecked;
+      assert_unchecked(x != Int::ZERO && x != Int::MIN);
+    }
 
     // Shift out the sign bit and count length of the initial run of 0s or 1s. `regime_raw` will be
     // that value minus 1.
@@ -153,9 +156,19 @@ impl<
 
     // Assume **output** invariants.
     unsafe {
-      core::hint::assert_unchecked(decoded.is_normalised());
-      core::hint::assert_unchecked(x >> (Int::BITS - 1) == frac >> (Int::BITS - 1));
-      core::hint::assert_unchecked(x.is_positive() == frac.is_positive());
+      use core::hint::assert_unchecked;
+
+      assert_unchecked(decoded.is_normalised());
+      assert_unchecked(x.is_positive() == frac.is_positive());
+      assert_unchecked(x >> (Int::BITS - 1) == frac >> (Int::BITS - 1));
+
+      let max_is_pow2 = Int::from(Self::FRACTION_BITS_WORST == 0);
+      assert_unchecked(!x.is_positive() || Self::MIN_EXP <= exp && exp <= Self::MAX_EXP);
+      assert_unchecked( x.is_positive() || Self::MIN_EXP - max_is_pow2 <= exp && exp <= Self::MAX_EXP - max_is_pow2);
+
+      assert_unchecked(!x.is_positive() || Int::MIN.lshr(1) <= frac);
+      assert_unchecked( x.is_positive() || frac <= !Int::MIN.lshr(1));
+      assert_unchecked(frac & Int::ONE == Int::ZERO);
     }
 
     decoded

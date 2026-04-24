@@ -23,7 +23,19 @@ impl<
   /// is *undefined behaviour*.
   pub(crate) unsafe fn encode_regular_round(self, mut sticky: Int) -> Posit<N, ES, Int, RS> {
     // Assume **input** invariants.
-    unsafe { core::hint::assert_unchecked(self.is_normalised()) }
+    unsafe {
+      use core::hint::assert_unchecked;
+      assert_unchecked(self.is_normalised());
+
+      // TODO: change from 2×MIN_EXP to 3×MIN_EXP when fmm is implemented. Probably after changing
+      // repr of exp to always i16/i32...
+      let min_exp = Posit::<N, ES, Int, RS>::MIN_EXP << 1;
+      let max_exp = Posit::<N, ES, Int, RS>::MAX_EXP << 1;
+      assert_unchecked(min_exp - Int::ONE <= self.exp && self.exp <= max_exp);
+
+      assert_unchecked(!self.frac.is_positive() || Int::MIN.lshr(1) <= self.frac);
+      assert_unchecked( self.frac.is_positive() || self.frac <= !Int::MIN.lshr(1));
+    }
 
     // Start by extracting the regime part of the exponent (bits higher than the lowest ES).
     let regime = self.exp >> ES;
@@ -239,10 +251,12 @@ impl<
 
     // Assume **output** invariants.
     unsafe {
-      core::hint::assert_unchecked(posit != Posit::ZERO && posit != Posit::NAR);
-      core::hint::assert_unchecked(!posit.is_special());
-      core::hint::assert_unchecked(self.frac >> (Int::BITS - 1) == posit.0 >> (Int::BITS - 1));
-      core::hint::assert_unchecked(self.frac.is_positive() == posit.0.is_positive());
+      use core::hint::assert_unchecked;
+      assert_unchecked(posit != Posit::ZERO && posit != Posit::NAR);
+      assert_unchecked(!posit.is_special());
+
+      assert_unchecked(self.frac.is_positive() == posit.0.is_positive());
+      assert_unchecked(self.frac >> (Int::BITS - 1) == posit.0 >> (Int::BITS - 1));
     }
 
     posit

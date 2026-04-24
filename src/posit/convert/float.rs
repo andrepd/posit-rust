@@ -204,7 +204,7 @@ fn encode_finite_f64<
   let max_exponent: i64 = (1 << (EXPONENT_BITS - 1)) - 1;
   let exponent =
     // No overflow possible
-    if Int::BITS < EXPONENT_BITS || Posit::<N, ES, Int>::MAX_EXP < const_as(max_exponent) {
+    if Int::BITS <= EXPONENT_BITS || Posit::<N, ES, Int>::MAX_EXP <= const_as(max_exponent) {
       const_as::<Int, i64>(exp)
     }
     // Can overflow

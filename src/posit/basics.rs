@@ -241,9 +241,9 @@ impl<
   /// - `self.frac` starts with `0b01` or `0b10`, and
   /// - `self.exp >> ES` starts with `0b00` or `0b11` (which is guaranteed if `ES > 0`).
   pub(crate) fn is_normalised(self) -> bool {
-    let frac = self.frac >> Self::FRAC_WIDTH;
-    let exp = self.exp >> Self::FRAC_WIDTH;
-    (frac == Int::ONE || frac == !Int::ONE) && (ES > 0 || exp == Int::ZERO || exp == !Int::ZERO)
+    let f = self.frac >> Self::FRAC_WIDTH;
+    let e = self.exp >> Self::FRAC_WIDTH;
+    (f == Int::ONE || f == !Int::ONE) && (ES > 0 || e == Int::ZERO || e == !Int::ZERO)
   }
 }
 
