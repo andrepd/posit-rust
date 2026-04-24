@@ -139,7 +139,11 @@ impl<
   /// in the fractional part of the number is not constant. This is the *lowest* amount of bits
   /// possible, for values near the edges of the dynamic range.
   ///
-  /// If this is not a b-posit (i.e. if [`RS`](Self::RS) == [`ES`](Self::ES)), then this is 0.
+  /// If this is not a b-posit (i.e. if [`RS`](Self::RS) == [`BITS`](Self::BITS)), then this is 0.
+  /// Otherwise, it *may or may not* be 0.
+  ///
+  /// A corollary is that there is no "twilight zone" of geometric rounding at the edges of the
+  /// range if and only if [`FRACTION_BITS_WORST`](Self::FRACTION_BITS_WORST) > 0.
   ///
   /// For the number of bits of precision near ±1, see [`Self::FRACTION_BITS_BEST`].
   pub const FRACTION_BITS_WORST: u32 = {
@@ -153,31 +157,130 @@ impl<
   /// It is equal to 1 less than the maximum length of the regime, therefore equal to
   /// `Self::BITS - 2` or `Self::RS`, whichever is larger.
   pub(crate) const MAX_REGIME: u32 = {
-    // Clarifying: for a non-bounded posit, with positive sign, the least and greatest posit is
-    // respectively
+    // Clarifying: for a non-bounded posit, with positive sign, the least and greatest positive
+    // posits are respectively
     //
-    //   0b0_000…001 = run of N-2 0s = regime of -(N-2)
-    //   0b0_111…111 = run of N-1 1s = regime of +(N-2)
+    //   MIN_POSITIVE = 0b0_000…001 = run of N-2 0s = regime of -(N-2)
+    //   MAX          = 0b0_111…111 = run of N-1 1s = regime of +(N-2)
     //
-    // For a bounded posit (with e.g. `RS == 4`, with positive sign, the least and greatest posit
-    // is respectively
+    // For a bounded posit (with e.g. `RS == 4`, with positive sign, the least and greatest
+    // positive posits are respectively
     //
-    //   0b0_0000_00…01 = run of RS 0s, plus 00…01 after = *next  posit* to regime of -RS
-    //   0b0_1111_11…11 = run of RS 1s, plus 11…11 after = *prior posit* to regime of +RS
+    //   0b0_0000_00…01 = run of RS 0s, followed by 00…01 = *next  posit* to regime of -RS
+    //   0b0_1111_11…11 = run of RS 1s, followed by 11…11 = *prior posit* to regime of +RS
     //
-    // The negative sign case is symmetrical.
+    // The negative case is symmetrical.
     if RS >= N - 2 {N - 2} else {RS}
   };
 
-  /// A number such that [`Self::MAX`] ≤ 2 <sup>[`Self::MAX_EXP`]</sup>. Serves as an upper bound
-  /// on the exponent of any value of `Self`, i.e.: `self.decode_regular().exp` ≤ `Self::MAX_EXP`.
+  /// A number such that 2 <sup>[`MAX_EXP`]</sup> ≤ [`MAX`] < 2 <sup>([`MAX_EXP`] + 1)</sup>.
+  /// Since [`MIN`] is always exactly -[`MAX`], we also have -2 <sup>([`MAX_EXP`] + 1)</sup> 
+  /// < [`MIN`] ≤ -2 <sup>[`MAX_EXP`]</sup>.
   ///
-  /// For non-bounded posits, this is exact ([`Self::MAX`] == 2 ** [`Self::MAX_EXP`]). For
-  /// b-posits, it is not ([`Self::MAX`] < 2 ** [`Self::MAX_EXP`]).
+  /// For non-bounded posits, [`MAX`] is exactly 2 ^ [`MAX_EXP`]. However, for b-posits it may or
+  /// may not be so, depending on whether [`FRACTION_BITS_WORST`] is 0 or not. In particular:
+  ///
+  ///   - [`MAX`] = 2 ^ [`MAX_EXP`] × (2 - 2 ^ -[`FRACTION_BITS_WORST`]).
+  ///
+  /// Since this establishes a bound on the value of any posit, it is very useful to deduce bounds
+  /// in many different places: 
+  ///
+  ///   - On the value of `self.decode_regular().exp`.
+  ///   - On the possible range of `exp`s resulting from adding, multiplying, dividing, taking the
+  ///     square root, etc, of any posit.
+  ///   - On the possible inputs of `encode_regular_round`.
+  ///   - On the `SIZE` of a quire compatible with `Self`.
+  ///   - Etc.
+  ///
+  /// [`MAX`]: Self::MAX
+  /// [`MIN`]: Self::MIN
+  /// [`MAX_EXP`]: Self::MAX_EXP
+  /// [`FRACTION_BITS_WORST`]: Self::FRACTION_BITS_WORST
   pub(crate) const MAX_EXP: Int = {
-    let max_regime = Self::MAX_REGIME as i128;
-    let max_exp = max_regime << ES;
+    // We know that
+    //
+    //   MAX = 0b0111…111
+    //
+    // If there are no fraction bits in this value, that is, if we have `FRACTION_BITS_WORSE == 0`
+    // (which is automatically the case for regular posits with no bounded regime), then `MAX` is
+    // a power of two.
+    let max_exp: i32 = if Self::FRACTION_BITS_WORST == 0 {
+      // There are no fraction bits, so the whole value is sign, regime, and (possibly) exponent
+      // bits. Let's see how many exponent bits we have, and how many were clipped off (note that
+      // in the case of a regular posit, all bits are regime bits, so all exponent bits are
+      // clipped off).
+      let len_exponent_bits = if Self::RS < Self::BITS - 1 {Self::BITS - 1 - Self::RS} else {0};
+      let clipped_exponent_bits = Self::ES - len_exponent_bits;
+      // So we simply have `MAX_REGIME << ES` plus `exponent_at_max`.
+      let exponent_at_max = (-1i32 << clipped_exponent_bits) % (1 << Self::ES);
+      ((Self::MAX_REGIME as i32) << Self::ES) + exponent_at_max
+    }
+    // Otherwise the values, with the fields `r`egime, `e`xponent, and `f`raction highlighted,
+    // are (using an example RS=4, ES=3):
+    //
+    //   MAX = 0b0_1111_111_11…11
+    //             rrrr_eee_fffff
+    //
+    // The maximum exponent is therefore `MAX_REGIME << ES` minus 1. However, `MAX` will no
+    // longer correspond exactly to 2 to the power of that value; in fact `MAX` is closer to 2
+    // to the power of `MAX_REGIME << ES` (the next posit, if we happened to have one extra bit,
+    // would be it).
+    else {
+      ((Self::MAX_REGIME as i32) << Self::ES) - 1
+    };
     const_as(max_exp)
+  };
+
+  /// A number such that 2 <sup>[`MIN_EXP`]</sup> ≤ [`MIN_POSITIVE`]
+  /// < 2 <sup>([`MIN_EXP`] + 1)</sup>. Since [`MAX_NEGATIVE`] is always exactly
+  /// -[`MIN_POSITIVE`], we also have -2 <sup>([`MIN_EXP`] + 1)</sup> < [`MAX_NEGATIVE`]
+  /// ≤ -2 <sup>[`MIN_EXP`]</sup>.
+  ///
+  /// For non-bounded posits, [`MIN_POSITIVE`] is exactly 2 ^ [`MIN_EXP`]. However, for b-posits it
+  /// may or may not be so, depending on whether [`FRACTION_BITS_WORST`] is 0 or not. In
+  /// particular:
+  ///
+  ///   - [`MIN_POSITIVE`] = 2 ^ [`MIN_EXP`], if [`FRACTION_BITS_WORST`] = 0.
+  ///   - [`MIN_POSITIVE`] = 2 ^ [`MIN_EXP`] × (1 + 2 ^ -[`FRACTION_BITS_WORST`]), if [`FRACTION_BITS_WORST`] × 0.
+  ///
+  /// Since this establishes a bound on the value of any posit, it is very useful to deduce bounds
+  /// in many different places: 
+  ///
+  ///   - On the value of `self.decode_regular().exp`.
+  ///   - On the possible range of `exp`s resulting from adding, multiplying, dividing, taking the
+  ///     square root, etc, of any posit.
+  ///   - On the possible inputs of `encode_regular_round`.
+  ///   - On the `SIZE` of a quire compatible with `Self`.
+  ///   - Etc.
+  ///
+  /// [`MIN_POSITIVE`]: Self::MIN_POSITIVE
+  /// [`MAX_NEGATIVE`]: Self::MAX_NEGATIVE
+  /// [`MIN_EXP`]: Self::MIN_EXP
+  /// [`FRACTION_BITS_WORST`]: Self::FRACTION_BITS_WORST
+  pub(crate) const MIN_EXP: Int = {
+    // We know that
+    //
+    //   MIN_POSITIVE = 0b000…001
+    //
+    // If there are no fraction bits in this value, that is, if we have `FRACTION_BITS_WORSE == 0`
+    // (which is automatically the case for regular posits with no bounded regime), then
+    // `MIN_POSITIVE` is a power of two, and exactly equal to `1 / MAX`.
+    let min_exp: i32 = if Self::FRACTION_BITS_WORST == 0 {
+      -const_as::<Int, i32>(Self::MAX_EXP)
+    }
+    // Otherwise the values, with the fields `r`egime, `e`xponent, and `f`raction highlighted,
+    // are (using an example RS=4, ES=3):
+    //
+    //   MIN_POSITIVE = 0b0_0000_000_00…01
+    //                      rrrr_eee_fffff
+    //
+    // The minimum exponent is therefore `MAX_REGIME << ES`. However, `MIN_POSITIVE` will no longer
+    // correspond exactly to 2 to the power of that value (the next posit, if we happened to have
+    // one extra bit, would be it).
+    else {
+      -(Self::MAX_REGIME as i32) << Self::ES
+    };
+    const_as(min_exp)
   };
 }
 
@@ -390,7 +493,7 @@ mod tests {
     assert_eq!(Posit::<16, 2, i16>::FRACTION_BITS_BEST, 16 - 3 - 2);
     assert_eq!(Posit::<10, 1, i16>::FRACTION_BITS_BEST, 10 - 3 - 1);
     assert_eq!(Posit::<16, 5, i16, 6>::FRACTION_BITS_BEST, 16 - 3 - 5);
-    assert_eq!(Posit::<8, 5, i16, 6>::FRACTION_BITS_BEST, 0);
+    assert_eq!(Posit::<8, 5, i16, 4>::FRACTION_BITS_BEST, 0);
   }
 
   #[test]
@@ -398,7 +501,67 @@ mod tests {
     assert_eq!(Posit::<16, 2, i16>::FRACTION_BITS_WORST, 0);
     assert_eq!(Posit::<10, 1, i16>::FRACTION_BITS_WORST, 0);
     assert_eq!(Posit::<16, 5, i16, 6>::FRACTION_BITS_WORST, 4);
-    assert_eq!(Posit::<8, 5, i16, 6>::FRACTION_BITS_WORST, 0);
+    assert_eq!(Posit::<8, 5, i16, 4>::FRACTION_BITS_WORST, 0);
+  }
+
+  #[test]
+  fn max_exp() {
+    assert_eq!(Posit::<16, 2, i16>::MAX_EXP, 56);
+    assert_eq!(Posit::<10, 1, i16>::MAX_EXP, 8 << 1);
+    assert_eq!(Posit::<16, 5, i16, 6>::MAX_EXP, (6 << 5) - 1);
+    assert_eq!(Posit::<8, 5, i16, 4>::MAX_EXP, ((4-1) << 5) + 0b11100);
+    assert_eq!(Posit::<8, 3, i16, 4>::MAX_EXP, ((4-1) << 3) + 0b111);
+  }
+
+  #[test]
+  fn max_exp_and_max() {
+    fn test<const N: u32, const ES: u32, const RS: u32>() {
+      use malachite::base::num::arithmetic::traits::PowerOf2;
+      let max = Posit::<N, ES, i16, RS>::MAX;
+      let min = Posit::<N, ES, i16, RS>::MIN;
+      let e = i64::from(Posit::<N, ES, i16, RS>::MAX_EXP);
+      let f = i64::from(Posit::<N, ES, i16, RS>::FRACTION_BITS_WORST);
+      assert_eq!(
+        Rational::try_from(max),
+        Ok(Rational::power_of_2(e) * (Rational::from(2) - Rational::power_of_2(-f))),
+      );
+      assert_eq!(Rational::try_from(max), Rational::try_from(min).map(|x| -x));
+    }
+    test::<16, 2, 16>();
+    test::<10, 1, 10>();
+    test::<16, 5, 6>();
+    test::<8, 5, 4>();
+    test::<8, 3, 4>();
+  }
+
+  #[test]
+  fn min_exp() {
+    assert_eq!(Posit::<16, 2, i16>::MIN_EXP, -56);
+    assert_eq!(Posit::<10, 1, i16>::MIN_EXP, -8 << 1);
+    assert_eq!(Posit::<16, 5, i16, 6>::MIN_EXP, (-6 << 5) + 0);
+    assert_eq!(Posit::<8, 5, i16, 4>::MIN_EXP, (-4 << 5) + 0b00100);
+    assert_eq!(Posit::<8, 3, i16, 4>::MIN_EXP, (-4 << 3) + 0b001);
+  }
+
+  #[test]
+  fn min_exp_and_min_positive() {
+    fn test<const N: u32, const ES: u32, const RS: u32>() {
+      use malachite::base::num::arithmetic::traits::PowerOf2;
+      let min_positive = Posit::<N, ES, i16, RS>::MIN_POSITIVE;
+      let max_negative = Posit::<N, ES, i16, RS>::MAX_NEGATIVE;
+      let e = i64::from(Posit::<N, ES, i16, RS>::MIN_EXP);
+      let f = i64::from(Posit::<N, ES, i16, RS>::FRACTION_BITS_WORST);
+      assert_eq!(
+        Rational::try_from(min_positive),
+        Ok(Rational::power_of_2(e) * (Rational::from(1) + if f == 0 {Rational::from(0)} else {Rational::power_of_2(-f)})),
+      );
+      assert_eq!(Rational::try_from(min_positive), Rational::try_from(max_negative).map(|x| -x));
+    }
+    test::<16, 2, 16>();
+    test::<10, 1, 10>();
+    test::<16, 5, 6>();
+    test::<8, 5, 4>();
+    test::<8, 3, 4>();
   }
 
   //
