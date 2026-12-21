@@ -91,14 +91,27 @@ fn decode_finite_f64<
   // Beware to clamp it to the range representable in a `Decoded::exp` of type `Int`, otherwise
   // there may be overflow in more extreme conversions (like f64 → p8).
   let exponent = exponent.wrapping_add(EXP_BIAS);
-  let exp =
-    if const { Int::BITS < 64 } && exponent > const_as::<Int, i64>(Int::MAX >> 1) {
-      Int::MAX >> 1
-    } else if const { Int::BITS < 64 } && exponent < const_as::<Int, i64>(Int::MIN >> 1) {
-      Int::MIN >> 1
+  let exp = {
+    let MAX_EXP = Posit::<N, ES, Int, RS>::MAX_EXP << 1;
+    let MIN_EXP = Posit::<N, ES, Int, RS>::MIN_EXP << 1;
+    // Note: don't worry about the casts to i128, the compiler is smart enough to use whatever type
+    // is the widest common type, and not actually do a signed 128-bit int comparison.
+    let CAN_OVERFLOW_MAX_EXP = (f64::MAX_EXP as i128) > const_as::<_, i128>(MAX_EXP);
+    let does_overflow_max_exp = (exponent as i128) > const_as::<_, i128>(MAX_EXP);
+    let CAN_OVERFLOW_MIN_EXP = (f64::MIN_EXP as i128) < const_as::<_, i128>(MIN_EXP);
+    let does_overflow_min_exp = (exponent as i128) < const_as::<_, i128>(MIN_EXP);
+    // The short-circuits here mean that the branch/cmov is not even emitted in cases where it's
+    // not needed. It is a bit difficult to see because limitations of Rust's `const` variables
+    // mean the `CAN_OVERFLOW_*` are variables and not constants, but the compiler can (and does)
+    // easily fold them at compile-time.
+    if CAN_OVERFLOW_MAX_EXP && does_overflow_max_exp {
+      MAX_EXP
+    } else if CAN_OVERFLOW_MIN_EXP && does_overflow_min_exp {
+      MIN_EXP
     } else {
       const_as::<_, Int>(exponent)
-    };
+    }
+  };
 
   (Decoded { exp, frac }, sticky)
 }
