@@ -385,17 +385,17 @@ pub fn quire_add_kernel_8(quire: &mut crate::q8, decoded: Decoded<8, 2, 8, i8>) 
 }
 
 #[unsafe(no_mangle)]
-pub fn quire_add_kernel_16(quire: &mut crate::q16, decoded: Decoded<16, 2, 16, i8>) {
+pub fn quire_add_kernel_16(quire: &mut crate::q16, decoded: Decoded<16, 2, 16, i16>) {
   unsafe { quire.add_posit_kernel(decoded) }
 }
 
 #[unsafe(no_mangle)]
-pub fn quire_add_kernel_32(quire: &mut crate::q32, decoded: Decoded<32, 2, 32, i8>) {
+pub fn quire_add_kernel_32(quire: &mut crate::q32, decoded: Decoded<32, 2, 32, i32>) {
   unsafe { quire.add_posit_kernel(decoded) }
 }
 
 #[unsafe(no_mangle)]
-pub fn quire_add_kernel_64(quire: &mut crate::q64, decoded: Decoded<64, 2, 64, i8>) {
+pub fn quire_add_kernel_64(quire: &mut crate::q64, decoded: Decoded<64, 2, 64, i64>) {
   unsafe { quire.add_posit_kernel(decoded) }
 }
 
