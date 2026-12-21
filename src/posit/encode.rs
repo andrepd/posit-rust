@@ -31,7 +31,8 @@ impl<
       // repr of exp to always i16/i32...
       let min_exp = Posit::<N, ES, Int, RS>::MIN_EXP << 1;
       let max_exp = Posit::<N, ES, Int, RS>::MAX_EXP << 1;
-      assert_unchecked(min_exp - Int::ONE <= self.exp && self.exp <= max_exp);
+      assert_unchecked(min_exp - Int::ONE <= self.exp);
+      assert_unchecked(self.exp <= max_exp + Int::ONE);
 
       assert_unchecked(!self.frac.is_positive() || Int::MIN.lshr(1) <= self.frac);
       assert_unchecked( self.frac.is_positive() || self.frac <= !Int::MIN.lshr(1));
