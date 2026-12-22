@@ -35,6 +35,7 @@ impl<
     unsafe {
       use core::hint::assert_unchecked;
       assert_unchecked(x != Int::ZERO && x != Int::MIN);
+      assert_unchecked(x >> Self::JUNK_BITS  == self.0);
     }
 
     // Shift out the sign bit and count length of the initial run of 0s or 1s. `regime_raw` will be
@@ -126,17 +127,32 @@ impl<
     // `y`.
     let fraction = y << Self::ES;
 
+    // The fraction contains "hidden bits". That is, there is always an implicit `1.0` factor in
+    // the fraction, such that the `fffff` fraction bits encode a value `1.fffff`. For instance,
+    // the fraction bits `0b0100…` (= 0.25) encode the value `1.25`.
+    // 
+    // For negative numbers, there is an implicit `-2.0` factor. For instance, this fraction bits
+    // `0b0100…` (= 0.25) encode the value `-1.75` (= -2.0 + 0.25).
+    // 
+    // Given that in our representation of `decoded.frac` the value +1.0 is represented as
+    // `0b01_000…` and the value -2.0 as `0b10_000…` (see doc-string of [Decoded] if you don't
+    // understand it), we do this transformation: shift right by `Int::BITS - 1`, left by
+    // `Int::BITS - 2`, xor with `0b01000…`. Observe:
+    // 
+    //   Positive: x = 0b0xxx… [>> (BITS - 1) << (BITS - 2)] 0b00_000… [^ 0b01000…] 0b01_000…
+    //   Negative: x = 0b1xxx… [>> (BITS - 1) << (BITS - 2)] 0b11_000… [^ 0b01000…] 0b10_000…
+    //
+    // Super cheap as we already had to compute `x >> (Int::BITS - 1)` for an intermediate
+    // calculation above.
+    let hidden_bits = (x >> (Int::BITS - 1) << (Int::BITS - 2)) ^ (Int::MIN.lshr(1));
+
     // Finally, assemble the frac (= fraction bits + hidden bits) and exp (= regime × 2^ES +
     // exponent).
-    //
-    // A note about the hidden bits: the fraction bits always have an implicit `1.0` factor
-    // (meaning the `fffff` fraction bits encode a value `1.fffff`). For negative numbers this a
-    // factor of `-1`. TODO ELABORATE
     //
     // We use `disjoint_bitor` instead of just bitwise-or, in to give the compiler a bit more
     // freedom to emit either a `|` or a `+`.
     let frac = unsafe { Int::disjoint_bitor(
-      Int::MIN.lshr(u32::from(x.is_positive())),
+      hidden_bits,
       fraction.lshr(2),
     )};
     let exp = unsafe { Int::disjoint_bitor(
