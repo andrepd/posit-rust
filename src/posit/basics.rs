@@ -73,6 +73,14 @@ impl<
       lowering the number of exponent bits, or choosing a bigger underlying Int if you really \
       want this many.",
     );
+    // Another condition: for reasons of efficient internal implementation, the `MAX_EXP` must fit
+    // in a signed 32-bit integer. The following condition approximates it. This is no problem in
+    // practice, as a `MAX_EXP` of that violates this would require a truly astounding dynamic
+    // range, at least 10^300_000_000.
+    assert!(
+      ((Self::MAX_REGIME as u128) << ES) <= (i32::MAX >> 1) as u128,
+      "The chosen ES is too big, its dynamic range is more than 2**(2**31).",
+    );
     ES
   };
 
@@ -294,13 +302,13 @@ mod tests {
     assert_eq!(Posit::<8, 3, i8>::ES, 3);
     assert_eq!(Posit::<16, 10, i16>::ES, 10);
     assert_eq!(Posit::<32, 25, i32>::ES, 25);
-    assert_eq!(Posit::<64, 56, i64>::ES, 56);
-    assert_eq!(Posit::<128, 119, i128>::ES, 119);
+    assert_eq!(Posit::<64, 24, i64>::ES, 24);
+    assert_eq!(Posit::<128, 23, i128>::ES, 23);
 
     assert_eq!(Posit::<8, 8, i16>::ES, 8);
     assert_eq!(Posit::<16, 16, i32>::ES, 16);
-    assert_eq!(Posit::<32, 32, i64>::ES, 32);
-    assert_eq!(Posit::<64, 64, i128>::ES, 64);
+    assert_eq!(Posit::<32, 25, i64>::ES, 25);
+    assert_eq!(Posit::<64, 24, i128>::ES, 24);
   }
 
   #[test]
@@ -438,14 +446,14 @@ mod tests_compile_fail {
 
   /// ```compile_fail
   /// use fast_posit::Posit;
-  /// pub fn foo() -> u32 { Posit::<64, 57, i64>::ES }
+  /// pub fn foo() -> u32 { Posit::<64, 25, i64>::ES }
   /// ```
   #[allow(dead_code)]
   fn es_fail_64_many() {}
 
   /// ```compile_fail
   /// use fast_posit::Posit;
-  /// pub fn foo() -> u32 { Posit::<128, 120, i128>::ES }
+  /// pub fn foo() -> u32 { Posit::<128, 24, i128>::ES }
   /// ```
   #[allow(dead_code)]
   fn es_fail_128_many() {}
@@ -468,14 +476,14 @@ mod tests_compile_fail {
 
   /// ```compile_fail
   /// use fast_posit::Posit;
-  /// pub fn foo() -> u32 { Posit::<32, 33, i64>::ES }
+  /// pub fn foo() -> u32 { Posit::<32, 26, i64>::ES }
   /// ```
   #[allow(dead_code)]
   fn es_fail_32_larger() {}
 
   /// ```compile_fail
   /// use fast_posit::Posit;
-  /// pub fn foo() -> u32 { Posit::<64, 65, i128>::ES }
+  /// pub fn foo() -> u32 { Posit::<64, 25, i128>::ES }
   /// ```
   #[allow(dead_code)]
   fn es_fail_64_larger() {}

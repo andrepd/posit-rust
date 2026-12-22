@@ -259,4 +259,6 @@ mod tests {
   test_exhaustive!{bposit_16_3_14_exhaustive, Posit::<16, 3, i16, 14>}
   test_exhaustive!{bposit_16_3_15_exhaustive, Posit::<16, 3, i16, 15>}
   test_exhaustive!{bposit_20_5_6_exhaustive, Posit::<20, 5, i32, 6>}
+
+  test_proptest!{posit_64_32_proptest, Posit::<64, 24, i64>}
 }

@@ -368,6 +368,8 @@ mod tests {
     test_exhaustive!{bposit_10_2_7_exhaustive, Posit::<10, 2, i16, 7>}
     test_exhaustive!{bposit_10_2_8_exhaustive, Posit::<10, 2, i16, 8>}
     test_exhaustive!{bposit_10_2_9_exhaustive, Posit::<10, 2, i16, 9>}
+
+    test_proptest!{posit_64_32_proptest, Posit::<64, 24, i64>}
   }
 
   mod rounding {
@@ -512,6 +514,8 @@ mod tests {
     test_exhaustive!{bposit_10_2_7_exhaustive, Decoded::<10, 2, 7, i16>}
     test_exhaustive!{bposit_10_2_8_exhaustive, Decoded::<10, 2, 8, i16>}
     test_exhaustive!{bposit_10_2_9_exhaustive, Decoded::<10, 2, 9, i16>}
+
+    test_proptest!{posit_64_32_proptest, Decoded::<64, 24, 64, i64>}
 
     #[test]
     fn p8_max() {

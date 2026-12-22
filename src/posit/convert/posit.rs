@@ -204,6 +204,7 @@ mod tests {
         test_exhaustive!{bposit_10_2_7_exhaustive, $src, Posit::<10, 2, i16, 7>}
         test_exhaustive!{bposit_10_2_8_exhaustive, $src, Posit::<10, 2, i16, 8>}
         test_exhaustive!{bposit_10_2_9_exhaustive, $src, Posit::<10, 2, i16, 9>}
+        test_exhaustive!{posit_64_24_exhaustive, $src, Posit<64, 24, i64>}
       }
     };
   }
@@ -233,6 +234,7 @@ mod tests {
         test_proptest!{bposit_10_2_7_proptest, $src, Posit::<10, 2, i16, 7>}
         test_proptest!{bposit_10_2_8_proptest, $src, Posit::<10, 2, i16, 8>}
         test_proptest!{bposit_10_2_9_proptest, $src, Posit::<10, 2, i16, 9>}
+        test_proptest!{posit_64_24_proptest, $src, Posit<64, 24, i64>}
       }
     };
   }
@@ -263,4 +265,6 @@ mod tests {
   suite_exhaustive!{bposit_10_2_7_exhaustive, Posit::<10, 2, i16, 7>}
   suite_exhaustive!{bposit_10_2_8_exhaustive, Posit::<10, 2, i16, 8>}
   suite_exhaustive!{bposit_10_2_9_exhaustive, Posit::<10, 2, i16, 9>}
+  
+  suite_proptest!{posit_64_24_proptest, Posit::<64, 24, i64>}
 }
