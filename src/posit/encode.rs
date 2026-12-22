@@ -27,12 +27,7 @@ impl<
       use core::hint::assert_unchecked;
       assert_unchecked(self.is_normalised());
 
-      // TODO: change from 2×MIN_EXP to 3×MIN_EXP when fmm is implemented. Probably after changing
-      // repr of exp to always i16/i32...
-      let min_exp = Posit::<N, ES, Int, RS>::MIN_EXP << 1;
-      let max_exp = Posit::<N, ES, Int, RS>::MAX_EXP << 1;
-      assert_unchecked(min_exp - Int::ONE <= self.exp);
-      assert_unchecked(self.exp <= max_exp + Int::ONE);
+      // TODO: consider changing repr of exp to always i16/i32...
 
       assert_unchecked(!self.frac.is_positive() || Int::MIN.lshr(1) <= self.frac);
       assert_unchecked( self.frac.is_positive() || self.frac <= !Int::MIN.lshr(1));
