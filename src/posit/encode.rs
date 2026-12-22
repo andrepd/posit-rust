@@ -120,7 +120,23 @@ impl<
     // need to saturate to MAX/MIN or MIN_POSITIVE/MAX_NEGATIVE.
     let regime_raw_max = Self::BITS - 3;
     let regime_overflow = regime_raw > regime_raw_max.min(Self::RS - 1);
-    let regime_raw = if regime_overflow {regime_raw_max} else {regime_raw};
+    
+    // Benchmarking some variants here shows that trying to do a branchless version harms the
+    // performance of the critical path too much: it loses out on every pattern except when
+    // over/underflow has a close to 50% random chance to happen. As this is a pathological case
+    // which pretty much needs code to hit it intentionally, we instead optimise for well-behaved
+    // numerical code, i.e. which stays in bounds most of the time (or out of bounds most of the
+    // time, that's also fine), by doing an **early return marked unlikely**.
+    if crate::utl::unlikely(regime_overflow) {
+      // For an explanation of the lines inside this if, continue reading the comments below (these
+      // are only specialised for `regime_raw` = `regime_raw_max`).
+      let regime_bits = (!frac_xor_regime).mask_msb(2) >> regime_raw_max;
+      let sign_and_regime_bits = self.frac.mask_msb(1) | regime_bits.lshr(1);
+      let sign_and_regime_bits = sign_and_regime_bits >> Self::JUNK_BITS;
+      return unsafe { Posit::from_bits_unchecked(sign_and_regime_bits | Int::ONE) }
+    }
+    // From here on out we can proceed assuming that the regime is bounded and that rounding is to
+    // be applied as normal (with no chance that we need to saturate).
 
     // Continue assembling the regime bits. "Drag" the initial 01 or 10 bits `regime_raw` to the
     // left (with an arithmetic right shift of course) to build a regime of length `regime_raw +
@@ -130,14 +146,6 @@ impl<
     // is the msb of `frac`.
     let sign_and_regime_bits = self.frac.mask_msb(1) | regime_bits.lshr(1);
     let sign_and_regime_bits = sign_and_regime_bits >> Self::JUNK_BITS;
-
-    // As mentioned, if `regime_overflow` is true, then we are done: the posit consists entirely of
-    // sign and regime bits. Otherwise, we can proceed for the rest of this function assuming that
-    // the regime is bounded and that rounding is to be applied as normal (with no chance that we
-    // need to saturate).
-    if crate::utl::unlikely(regime_overflow) {
-      return unsafe { Posit::from_bits_unchecked(sign_and_regime_bits | Int::ONE) }
-    }
 
     // If the `RS` is capped, remember to clear the bits below the regime.
     let sign_and_regime_bits =
