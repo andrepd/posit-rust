@@ -124,15 +124,7 @@ impl<
     // two's complement absolute value, since the `frac` we want to decode is signed (with the
     // same sign as the posit, of course). We just need to shift out the leftmost ES bits from
     // `y`.
-    let fraction =
-      // Compile-time special case for ES == 2, since it's a common choice (the standard's choice!)
-      // and we can do it with 1 less instruction.
-      if const { Self::ES == 2 } {
-        // TODO Benchmark whether this is actually faster! It can be movabs+and instead of shl+shr
-        y.mask_lsb(Int::BITS - 2)
-      } else {
-        y.shl(Self::ES).lshr(2)
-      };
+    let fraction = y << Self::ES;
 
     // Finally, assemble the frac (= fraction bits + hidden bits) and exp (= regime × 2^ES +
     // exponent).
@@ -141,11 +133,11 @@ impl<
     // (meaning the `fffff` fraction bits encode a value `1.fffff`). For negative numbers this a
     // factor of `-1`. TODO ELABORATE
     //
-    // We also use `disjoint_bitor` instead of just bitwise-or, in to give the compiler freedom to
-    // emit either a `|` or a `+`.
+    // We use `disjoint_bitor` instead of just bitwise-or, in to give the compiler a bit more
+    // freedom to emit either a `|` or a `+`.
     let frac = unsafe { Int::disjoint_bitor(
       Int::MIN.lshr(u32::from(x.is_positive())),
-      fraction,
+      fraction.lshr(2),
     )};
     let exp = unsafe { Int::disjoint_bitor(
       regime << Self::ES,
