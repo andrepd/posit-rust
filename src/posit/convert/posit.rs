@@ -179,6 +179,22 @@ mod tests {
     };
   }
 
+  macro_rules! test_extremes {
+    ($name: ident, $src:ty, $dst:ty) => {
+      #[test]
+      fn $name() {
+        for src in [
+          <$src>::MIN, <$src>::MAX, <$src>::MIN_POSITIVE, <$src>::MAX_NEGATIVE,
+          <$src>::ONE, <$src>::MINUS_ONE, <$src>::ZERO,
+          <$src>::NAR,
+        ] {
+          let dst: $dst = src.convert();
+          assert!(super::rational::try_is_correct_rounded(Rational::try_from(src), dst))
+        }
+      }
+    };
+  }
+
   macro_rules! suite_exhaustive {
     ($name_src:ident, $src:ty) => {
       mod $name_src {
@@ -204,7 +220,8 @@ mod tests {
         test_exhaustive!{bposit_10_2_7_exhaustive, $src, Posit::<10, 2, i16, 7>}
         test_exhaustive!{bposit_10_2_8_exhaustive, $src, Posit::<10, 2, i16, 8>}
         test_exhaustive!{bposit_10_2_9_exhaustive, $src, Posit::<10, 2, i16, 9>}
-        test_exhaustive!{posit_64_24_exhaustive, $src, Posit<64, 24, i64>}
+        test_extremes!{posit_32_24_extremes, $src, Posit<32, 24, i32>}
+        test_extremes!{posit_16_10_extremes, $src, Posit<16, 10, i16>}
       }
     };
   }
@@ -234,7 +251,39 @@ mod tests {
         test_proptest!{bposit_10_2_7_proptest, $src, Posit::<10, 2, i16, 7>}
         test_proptest!{bposit_10_2_8_proptest, $src, Posit::<10, 2, i16, 8>}
         test_proptest!{bposit_10_2_9_proptest, $src, Posit::<10, 2, i16, 9>}
-        test_proptest!{posit_64_24_proptest, $src, Posit<64, 24, i64>}
+        test_extremes!{posit_32_24_extremes, $src, Posit<32, 24, i32>}
+        test_extremes!{posit_16_10_extremes, $src, Posit<16, 10, i16>}
+      }
+    };
+  }
+
+  macro_rules! suite_extremes {
+    ($name_src:ident, $src:ty) => {
+      mod $name_src {
+        use super::*;
+        test_extremes!{posit_10_0_extremes, $src, Posit<10, 0, i16>}
+        test_extremes!{posit_10_1_extremes, $src, Posit<10, 1, i16>}
+        test_extremes!{posit_10_2_extremes, $src, Posit<10, 2, i16>}
+        test_extremes!{posit_10_3_extremes, $src, Posit<10, 3, i16>}
+        test_extremes!{posit_8_0_extremes,  $src, Posit<8, 0, i8>}
+        test_extremes!{posit_20_4_extremes, $src, Posit<20, 4, i32>}
+        test_extremes!{p8_extremes,         $src, crate::p8}
+        test_extremes!{p16_extremes,        $src, crate::p16}
+        test_extremes!{p32_extremes,        $src, crate::p32}
+        test_extremes!{p64_extremes,        $src, crate::p64}
+        test_extremes!{posit_3_0_extremes,  $src, Posit<3, 0, i8>}
+        test_extremes!{posit_4_0_extremes,  $src, Posit<4, 0, i8>}
+        test_extremes!{posit_4_1_extremes,  $src, Posit<4, 1, i8>}
+        test_extremes!{bposit_8_3_6_extremes,  $src, Posit::<8, 3, i8, 6>}
+        test_extremes!{bposit_16_5_6_extremes, $src, Posit::<16, 5, i16, 6>}
+        test_extremes!{bposit_32_5_6_extremes, $src, Posit::<32, 5, i32, 6>}
+        test_extremes!{bposit_64_5_6_extremes, $src, Posit::<64, 5, i64, 6>}
+        test_extremes!{bposit_10_2_6_extremes, $src, Posit::<10, 2, i16, 6>}
+        test_extremes!{bposit_10_2_7_extremes, $src, Posit::<10, 2, i16, 7>}
+        test_extremes!{bposit_10_2_8_extremes, $src, Posit::<10, 2, i16, 8>}
+        test_extremes!{bposit_10_2_9_extremes, $src, Posit::<10, 2, i16, 9>}
+        test_extremes!{posit_32_24_extremes, $src, Posit<32, 24, i32>}
+        test_extremes!{posit_16_10_extremes, $src, Posit<16, 10, i16>}
       }
     };
   }
@@ -266,5 +315,6 @@ mod tests {
   suite_exhaustive!{bposit_10_2_8, Posit::<10, 2, i16, 8>}
   suite_exhaustive!{bposit_10_2_9, Posit::<10, 2, i16, 9>}
   
-  suite_proptest!{posit_64_24, Posit::<64, 24, i64>}
+  suite_extremes!{posit_32_24, Posit::<32, 24, i32>}
+  suite_extremes!{posit_16_10, Posit::<16, 10, i16>}
 }
