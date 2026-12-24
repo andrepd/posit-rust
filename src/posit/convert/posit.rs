@@ -256,15 +256,15 @@ mod tests {
   suite_exhaustive!{posit_4_0, Posit<4, 0, i8>}
   suite_exhaustive!{posit_4_1, Posit<4, 1, i8>}
 
-  suite_exhaustive!{bposit_8_3_6_exhaustive, Posit::<8, 3, i8, 6>}
-  suite_exhaustive!{bposit_16_5_6_exhaustive, Posit::<16, 5, i16, 6>}
-  suite_proptest!{bposit_32_5_6_proptest, Posit::<32, 5, i32, 6>}
-  suite_proptest!{bposit_64_5_6_proptest, Posit::<64, 5, i64, 6>}
+  suite_exhaustive!{bposit_8_3_6, Posit::<8, 3, i8, 6>}
+  suite_exhaustive!{bposit_16_5_6, Posit::<16, 5, i16, 6>}
+  suite_proptest!{bposit_32_5_6, Posit::<32, 5, i32, 6>}
+  suite_proptest!{bposit_64_5_6, Posit::<64, 5, i64, 6>}
 
-  suite_exhaustive!{bposit_10_2_6_exhaustive, Posit::<10, 2, i16, 6>}
-  suite_exhaustive!{bposit_10_2_7_exhaustive, Posit::<10, 2, i16, 7>}
-  suite_exhaustive!{bposit_10_2_8_exhaustive, Posit::<10, 2, i16, 8>}
-  suite_exhaustive!{bposit_10_2_9_exhaustive, Posit::<10, 2, i16, 9>}
+  suite_exhaustive!{bposit_10_2_6, Posit::<10, 2, i16, 6>}
+  suite_exhaustive!{bposit_10_2_7, Posit::<10, 2, i16, 7>}
+  suite_exhaustive!{bposit_10_2_8, Posit::<10, 2, i16, 8>}
+  suite_exhaustive!{bposit_10_2_9, Posit::<10, 2, i16, 9>}
   
-  suite_proptest!{posit_64_24_proptest, Posit::<64, 24, i64>}
+  suite_proptest!{posit_64_24, Posit::<64, 24, i64>}
 }
