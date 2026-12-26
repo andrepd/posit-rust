@@ -20,7 +20,7 @@ jobs:
     runs-on: ${{ matrix.arch }}
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
     - name: Select toolchain
       run: rustup update ${{ matrix.toolchain }} && rustup default ${{ matrix.toolchain }}
     - name: Build
@@ -32,7 +32,7 @@ jobs:
 #    runs-on: ubuntu-latest
 #
 #    steps:
-#    - uses: actions/checkout@v4
+#    - uses: actions/checkout@v5
 #    - name: Select toolchain
 #      run: rustup update nightly && rustup default nightly
 #    - name: Install miri
